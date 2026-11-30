@@ -30,6 +30,7 @@ modules:
 
   - type: script
     scripts:
+      - install-skillet-motd.sh
       - install-gpth.sh
 
   - type: signing

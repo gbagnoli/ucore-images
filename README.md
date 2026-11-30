@@ -69,6 +69,8 @@ to generate the lock; publish the devmachine release before pushing this reposit
 CI builds matching clean static binaries, renders public per-host trees, preserves
 their modes in tar archives, and verifies each bundle before building its host image.
 Generated `files/skillet-<host>` trees are ignored and must not be committed.
+Each host image generates an SSH MOTD line from its bundled
+`/usr/bin/skillet --version`.
 
 Host images receive `/usr/bin/skillet`, `/usr/bin/skillet-<host>`, caller-selected
 btrbk config/ownership marker under `/usr/share/skillet/btrbk`, and vendor

@@ -28,4 +28,8 @@ modules:
       masked:
         - systemd-resolved.service
 
+  - type: script
+    scripts:
+      - install-skillet-motd.sh
+
   - type: signing
