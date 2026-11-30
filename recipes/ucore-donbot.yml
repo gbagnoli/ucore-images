@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
 # image will be published to ghcr.io/gbagnoli/ucore-donbot
 name: ucore-donbot
-description: uCore for donbot (future host; formerly calculon).
+description: uCore for donbot (formerly calculon).
 
 # thin per-host layer on top of the shared fleet base
 base-image: ghcr.io/gbagnoli/ucore-common
@@ -17,20 +17,44 @@ modules:
   - type: dnf
     install:
       packages:
+        - edk2-ovmf
         - file
         - findutils
         - grep
         - gzip
         - jq
+        - libvirt-client
+        - libvirt-daemon-driver-qemu
+        - libvirt-daemon-driver-storage-core
+        - libvirt-daemon-log
         - parallel
+        - passt
+        - qemu-img
+        - qemu-system-x86-core
         - rclone
+        - ripgrep
         - rsync
+        - swtpm
+        - swtpm-tools
         - tar
+        - virt-install
         - wget
 
   - type: script
     scripts:
       - install-skillet-motd.sh
       - install-gpth.sh
+
+  - type: systemd
+    system:
+      disabled:
+        - virtqemud.service
+        - virtqemud.socket
+        - virtqemud-ro.socket
+        - virtqemud-admin.socket
+        - virtstoraged.service
+        - virtstoraged.socket
+        - virtstoraged-ro.socket
+        - virtstoraged-admin.socket
 
   - type: signing

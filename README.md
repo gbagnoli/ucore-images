@@ -10,7 +10,7 @@ images. One repo, one CI pipeline, one shared base — thin per-host images on t
 | `ucore-common` | `ghcr.io/ublue-os/ucore:stable` | Shared fleet base: extra packages, hardening files, common unit state |
 | `ucore-joey` | `ghcr.io/gbagnoli/ucore-common:latest` | joey (was: boxy) |
 | `ucore-clamps` | `ghcr.io/gbagnoli/ucore-common:latest` | clamps, the home server (Beelink Mini S13) |
-| `ucore-donbot` | `ghcr.io/gbagnoli/ucore-common:latest` | donbot (future host; was: calculon) |
+| `ucore-donbot` | `ghcr.io/gbagnoli/ucore-common:latest` | donbot (was: calculon) |
 
 All images are published to `ghcr.io/gbagnoli/<name>` and signed with cosign.
 
@@ -50,6 +50,25 @@ ordinary user to process a Takeout export. No automatic photo processing occurs.
 Scripts using a bundled `bin/gpth` continue to use that copy; select `/usr/bin/gpth`
 or invoke `gpth` through PATH to use the image version. Configure rclone remotes
 and credentials separately as the login user.
+
+### Disposable VMs on Donbot
+
+The Donbot image includes the native libvirt client and QEMU/storage daemons,
+QEMU/KVM, passt, OVMF, swtpm, and virt-install. Run Skillet's VM commands as the
+login user. Its native backend uses a user session and starts the necessary
+daemons on demand. The image does not enable system-wide libvirt for this flow.
+
+After booting the new image, check the native runtime:
+
+```sh
+test -r /dev/kvm && test -w /dev/kvm
+virsh -c qemu:///session list --all
+```
+
+Skillet's source-based smoke workflow also needs the workstation Rust/musl
+toolchain, a devmachine checkout, and the normal smoke inputs. Follow the
+[Skillet build guide](https://github.com/gbagnoli/devmachine/tree/master/ublue/skillet#build)
+and the [smoke VM runbook](https://github.com/gbagnoli/devmachine/blob/master/ublue/skillet/crates/vm/README.md).
 
 ### What does NOT live here
 
