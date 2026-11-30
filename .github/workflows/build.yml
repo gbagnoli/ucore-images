@@ -42,7 +42,7 @@ jobs:
           maximize_build_space: true
 
   build-skillet:
-    name: Build pinned Skillet bundles
+    name: Build Skillet bundles from devmachine master
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -54,52 +54,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.14'
-      - name: Read release dependency
-        id: source
-        shell: bash
-        run: |
-          python3 - <<'PYTHON'
-          import json
-          import os
-          import re
-          from pathlib import Path
-          # Bootstrap extraction only; the source validator checks the complete contract.
-          data = json.loads(Path("skillet-release.json").read_text())
-          revision, version = data["commit"], data["version"]
-          if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
-              raise SystemExit("Invalid release commit")
-          if not isinstance(version, str) or not re.fullmatch(r"[0-9A-Za-z.-]+", version):
-              raise SystemExit("Invalid release version")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write(f"revision={revision}\nversion={version}\n")
-          PYTHON
-      - uses: actions/checkout@v7
-        with:
           repository: gbagnoli/devmachine
-          ref: ${{ steps.source.outputs.revision }}
-          fetch-depth: 0
+          ref: refs/heads/master
           path: source
           persist-credentials: false
-      - name: Verify published release, tag, source commit and workspace version
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SKILLET_VERSION: ${{ steps.source.outputs.version }}
-        run: |
-          set -euo pipefail
-          if ! gh api "repos/gbagnoli/devmachine/releases/tags/skillet-v$SKILLET_VERSION" > "$RUNNER_TEMP/skillet-publication.json"; then
-            echo "::error::Cannot read published devmachine release skillet-v$SKILLET_VERSION. Publish that source release before building images; a Git tag alone is insufficient. Also check GitHub API access if the release exists."
-            exit 1
-          fi
-          python3 source/ublue/skillet/tools/release.py --tag "skillet-v$SKILLET_VERSION" \
-            --lock-file "$GITHUB_WORKSPACE/skillet-release.json" \
-            --release-json "$RUNNER_TEMP/skillet-publication.json"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-unknown-linux-musl
+      - name: Record the checked-out Skillet source
+        id: source
+        working-directory: source/ublue/skillet
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse HEAD)
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "skillet") | .version')
+          printf 'revision=%s\nversion=%s\n' "$revision" "$version" >> "$GITHUB_OUTPUT"
+          printf 'Skillet %s from devmachine commit %s\n' "$version" "$revision" >> "$GITHUB_STEP_SUMMARY"
       - name: Install CI musl linker
         run: sudo apt-get update && sudo apt-get install --yes musl-tools
       - uses: Swatinem/rust-cache@v2
@@ -123,11 +93,10 @@ jobs:
         run: |
           set -euo pipefail
           test -z "$(git status --porcelain)"
-          python3 tools/release.py --tag "skillet-v$SKILLET_VERSION" \
-            --lock-file "$GITHUB_WORKSPACE/skillet-release.json" \
-            --binary-dir "$CARGO_TARGET_DIR/x86_64-unknown-linux-musl/release"
+          test "$(git rev-parse HEAD)" = "$SKILLET_REVISION"
           install -d -m 0755 "$RUNNER_TEMP/skillet-bundles"
           binary_dir="$CARGO_TARGET_DIR/x86_64-unknown-linux-musl/release"
+          test "$("$binary_dir/skillet" --version)" = "skillet $SKILLET_VERSION+git.${SKILLET_REVISION:0:12}"
           for host in clamps joey donbot; do
             tree="$RUNNER_TEMP/skillet-tree-$host"
             "$binary_dir/skillet" image "$host" \

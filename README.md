@@ -58,16 +58,14 @@ Everything with a secret, a hostname, or a fast iteration loop stays in
 DNS records), quadlets/containers, and private service configuration (Caddy routes, DNS records). Skillet is idempotent, so files baked into the image that it
 also manages (sysctl, sshd) simply become no-ops there.
 
-## Pinned Skillet artifacts
+## Skillet artifacts
 
-`skillet-release.json` locks a Skillet semantic version and full source commit.
-Select a published annotated `skillet-v<version>` release. CI requires matching
-publication, tag, Cargo version and commit, then builds from that exact commit.
-Do not move/reuse published tags or select a moving version range. Follow the
-[source release guide](https://github.com/gbagnoli/devmachine/blob/master/ublue/skillet/crates/workstation/docs/releases.md)
-to generate the lock; publish the devmachine release before pushing this repository.
-CI builds matching clean static binaries, renders public per-host trees, preserves
-their modes in tar archives, and verifies each bundle before building its host image.
+Each scheduled, manually dispatched, or image-triggered build checks out the
+current devmachine `master` commit once. The build summary records that full
+commit and the workspace version. CI builds matching static binaries from the
+same clean checkout, renders public per-host trees, preserves their modes in
+tar archives, and verifies each bundle before building its host image.
+Skillet's annotated releases remain available for version tracking.
 Generated `files/skillet-<host>` trees are ignored and must not be committed.
 Each host image generates an SSH MOTD line from its bundled
 `/usr/bin/skillet --version`.
@@ -83,7 +81,7 @@ See the [migration guide](https://github.com/gbagnoli/devmachine/blob/master/ubl
 Private inputs remain runtime-owned.
 
 For local host image builds, first generate the matching `files/skillet-<host>`
-tree using the locked release's
+tree from your chosen devmachine commit using the
 [image bundle guide](https://github.com/gbagnoli/devmachine/blob/master/ublue/skillet/crates/workstation/docs/image-bundles.md),
 then run `bluebuild build recipes/ucore-<host>.yml`. Common image builds need no
 Skillet bundle. Missing host bundles intentionally fail rather than silently
@@ -103,10 +101,11 @@ building an image without its declared artifacts.
    (`.gitignore` already excludes it).
 
 3. **Build ordering.** The per-host images use `ucore-common` as their base
-   (`FROM ghcr.io/gbagnoli/ucore-common:latest`). `build-common` and the pinned
+   (`FROM ghcr.io/gbagnoli/ucore-common:latest`). `build-common` and the
    Skillet artifact build may run concurrently; `build-hosts` waits for both, so
    dependents always build on the common image published by the same run.
-   Daily scheduled builds keep everything fresh afterwards.
+   Daily scheduled builds pick up new devmachine commits. Dispatch the image
+   workflow manually to build sooner.
 
 ## Rebasing a host
 
