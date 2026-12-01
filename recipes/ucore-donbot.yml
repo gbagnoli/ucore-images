@@ -17,6 +17,7 @@ modules:
   - type: dnf
     install:
       packages:
+        - distrobox
         - edk2-ovmf
         - file
         - findutils

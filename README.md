@@ -51,6 +51,21 @@ Scripts using a bundled `bin/gpth` continue to use that copy; select `/usr/bin/g
 or invoke `gpth` through PATH to use the image version. Configure rclone remotes
 and credentials separately as the login user.
 
+### Distrobox on Donbot
+
+Run Distrobox as the login user with rootless Podman. If Podman tries to use
+`/run/containers/storage`, add a user override at
+`~/.config/containers/storage.conf` if you do not already have one:
+
+```toml
+[storage]
+driver = "overlay"
+```
+
+Check with `distrobox list`. The dotfiles' Ubuntu assembly is available at
+`~/.distrobox.ini`. Review it before assembling because it opts into replacing
+an existing box with the same name.
+
 ### Disposable VMs on Donbot
 
 The Donbot image includes the native libvirt client and QEMU/storage daemons,
