@@ -16,12 +16,25 @@ trap 'rm -rf -- "$scratch"' EXIT
 # Joey reports raspberrypi,5-model-b and brcm,bcm2712.
 board=bcm2712-rpi-5-b.dtb
 package="kernel-core-$kernel"
-dnf download --destdir "$scratch" "$package"
 rpm="$scratch/$package.rpm"
+
+# The active Fedora repositories can retire a kernel before uCore moves on.
+version=$(rpm -q --qf '%{VERSION}' "$package")
+release=$(rpm -q --qf '%{RELEASE}' "$package")
+[[ $release =~ ^[[:alnum:]._-]+[.]fc([0-9]+)$ ]]
+fedora_release=${BASH_REMATCH[1]}
+fingerprint=$(rpmkeys --list | awk -v identity="<fedora-$fedora_release-primary@fedoraproject.org>" '$0 ~ identity {print $1}')
+[[ $fingerprint =~ ^[a-fA-F0-9]{40}$ ]]
+if ! dnf download --destdir "$scratch" "$package"; then
+    key_id=${fingerprint: -8}
+    curl --fail --location --retry 2 --max-time 180 \
+        "https://kojipkgs.fedoraproject.org/packages/kernel/$version/$release/data/signed/$key_id/aarch64/$package.rpm" \
+        --output "$rpm"
+fi
 test "$(rpm -qp --qf '%{VERSION}-%{RELEASE}.%{ARCH}' "$rpm")" = "$kernel"
 verification=$(rpmkeys --verbose --checksig "$rpm")
 printf '%s\n' "$verification"
-grep -Eiq 'signature, .*: OK$' <<<"$verification"
+grep -Eiq "signature, .*($fingerprint|${fingerprint: -8}): OK$" <<<"$verification"
 
 (
     cd "$scratch"
