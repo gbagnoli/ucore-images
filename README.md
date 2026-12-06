@@ -9,10 +9,22 @@ images. One repo, one CI pipeline, one shared base — thin per-host images on t
 |---|---|---|
 | `ucore-common` | `ghcr.io/ublue-os/ucore:stable` | Shared fleet base: extra packages, hardening files, common unit state |
 | `ucore-joey` | `ghcr.io/gbagnoli/ucore-common:latest` | Joey's Fedora VM profile |
+| `ucore-joey-pi5` | `ghcr.io/ublue-os/ucore:stable` | ARM64 Joey hardware rehearsal |
 | `ucore-clamps` | `ghcr.io/gbagnoli/ucore-common:latest` | clamps, the home server (Beelink Mini S13) |
 | `ucore-donbot` | `ghcr.io/gbagnoli/ucore-common:latest` | donbot (was: calculon) |
 
 All images are published to `ghcr.io/gbagnoli/<name>` and signed with cosign.
+
+### Joey on Raspberry Pi 5
+
+The native ARM64 image builds from the same Skillet revision as the VM images
+and uses the shared fleet modules. The build obtains both Pi 5 device trees
+from the signed Fedora RPM for the image's exact kernel and puts them alongside
+the kernel where OSTree can associate them with the deployment.
+
+The spare NVMe still boots using the initial CoreOS installer and its EFI
+device trees. Verify device-tree selection through the installed bootloader
+on the spare before using this image for unattended updates.
 
 ### What lives here (the OS layer)
 

@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+name: ucore-joey-pi5
+description: ARM64 uCore image for the Joey Raspberry Pi 5 rehearsal.
+base-image: ghcr.io/ublue-os/ucore
+image-version: stable
+
+modules:
+  - from-file: common-modules.yml
+
+  - type: files
+    files:
+      - source: skillet-joey
+        destination: /
+
+  # Pi-hole owns host port 53, matching the selected Skillet host profile.
+  - type: systemd
+    system:
+      masked:
+        - systemd-resolved.service
+
+  - type: script
+    scripts:
+      - install-skillet-motd.sh
+      - install-pi5-device-trees.sh
+
+  - type: signing
