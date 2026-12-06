@@ -18,9 +18,10 @@ All images are published to `ghcr.io/gbagnoli/<name>` and signed with cosign.
 ### Joey on Raspberry Pi 5
 
 The native ARM64 image builds from the same Skillet revision as the VM images
-and uses the shared fleet modules. The build obtains both Pi 5 device trees
-from the signed Fedora RPM for the image's exact kernel and puts them alongside
-the kernel where OSTree can associate them with the deployment.
+and uses the shared fleet modules. The build extracts the `raspberrypi,5-model-b`
+device tree for Joey from the signed Fedora RPM for the image's exact kernel.
+OSTree uses the kernel-adjacent `devicetree` file to generate a per-entry DTB
+path for GRUB.
 
 The spare NVMe still boots using the initial CoreOS installer and its EFI
 device trees. Verify device-tree selection through the installed bootloader

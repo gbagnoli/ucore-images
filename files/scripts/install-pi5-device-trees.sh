@@ -13,7 +13,8 @@ module_dir=${kernels[0]%/*}
 kernel=${module_dir##*/}
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
-boards=(bcm2712-rpi-5-b.dtb bcm2712-d-rpi-5-b.dtb)
+# Joey reports raspberrypi,5-model-b and brcm,bcm2712.
+board=bcm2712-rpi-5-b.dtb
 package="kernel-core-$kernel"
 dnf download --destdir "$scratch" "$package"
 rpm="$scratch/$package.rpm"
@@ -24,13 +25,11 @@ grep -Eiq 'signature, .*: OK$' <<<"$verification"
 
 (
     cd "$scratch"
-    rpm2cpio "$rpm" | cpio -idm --quiet \
-        "./lib/modules/$kernel/dtb/broadcom/${boards[0]}" \
-        "./lib/modules/$kernel/dtb/broadcom/${boards[1]}"
+    rpm2cpio "$rpm" | cpio -idm --quiet "./lib/modules/$kernel/dtb/broadcom/$board"
 )
 
-for board in "${boards[@]}"; do
-    source="$scratch/lib/modules/$kernel/dtb/broadcom/$board"
-    test "$(od -An -tx1 -N4 "$source" | tr -d '[:space:]')" = d00dfeed
-    install -Dm0644 "$source" "$module_dir/dtb/broadcom/$board"
-done
+source="$scratch/lib/modules/$kernel/dtb/broadcom/$board"
+test "$(od -An -tx1 -N4 "$source" | tr -d '[:space:]')" = d00dfeed
+
+# OSTree emits a GRUB-compatible devicetree entry for this exact filename.
+install -m 0644 "$source" "$module_dir/devicetree"
