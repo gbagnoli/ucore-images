@@ -14,14 +14,6 @@ images. One repo, one CI pipeline, one shared base — thin per-host images on t
 
 All images are published to `ghcr.io/gbagnoli/<name>` and signed with cosign.
 
-### Joey on Raspberry Pi 5
-
-The planned Raspberry Pi 5 deployment uses the official aarch64 openSUSE
-MicroOS image and installs Skillet through a MicroOS system transaction.
-Skillet bootstrap and acceptance work lives in devmachine. This repository
-continues to publish the uCore VM image. See the [Joey migration plan](https://github.com/gbagnoli/devmachine/blob/master/ublue/plan/JOEY-MIGRATION.md)
-and [MicroOS downloads](https://get.opensuse.org/microos/).
-
 ### What lives here (the OS layer)
 
 - **Packages** (`dnf` module in `ucore-common`): `wol` (Wake-on-LAN sender —
