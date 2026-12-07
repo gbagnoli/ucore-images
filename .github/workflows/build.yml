@@ -57,6 +57,7 @@ jobs:
           repository: gbagnoli/devmachine
           ref: refs/heads/master
           path: source
+          fetch-depth: 0 # Include commit ancestry for Skillet promotion retirement.
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -183,6 +184,7 @@ jobs:
           repository: gbagnoli/devmachine
           ref: ${{ needs.build-skillet.outputs.revision }}
           path: source
+          fetch-depth: 0 # Include commit ancestry for Skillet promotion retirement.
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
