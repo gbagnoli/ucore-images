@@ -10,6 +10,7 @@ images. One repo, one CI pipeline, one shared base — thin per-host images on t
 | `ucore-common` | `ghcr.io/ublue-os/ucore:stable` | Shared fleet base: extra packages, hardening files, common unit state |
 | `ucore-joey` | `ghcr.io/gbagnoli/ucore-common:latest` | Joey's Fedora VM profile |
 | `ucore-joey-pi5` | `ghcr.io/ublue-os/ucore:stable` | ARM64 Joey hardware rehearsal |
+| `ucore-roberto` | `ghcr.io/ublue-os/ucore:stable` | ARM64 Raspberry Pi 4 with EDK2/ACPI |
 | `ucore-clamps` | `ghcr.io/gbagnoli/ucore-common:latest` | clamps, the home server (Beelink Mini S13) |
 | `ucore-donbot` | `ghcr.io/gbagnoli/ucore-common:latest` | donbot (was: calculon) |
 

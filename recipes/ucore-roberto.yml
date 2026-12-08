@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+name: ucore-roberto
+description: ARM64 uCore for Roberto on Raspberry Pi 4.
+base-image: ghcr.io/ublue-os/ucore
+image-version: stable
+
+modules:
+  - from-file: common-modules.yml
+
+  - type: files
+    files:
+      - source: skillet-roberto
+        destination: /
+
+  # Pi-hole owns host port 53, matching the selected Skillet host profile.
+  - type: systemd
+    system:
+      masked:
+        - systemd-resolved.service
+
+  - type: script
+    scripts:
+      - install-skillet-motd.sh
+
+  - type: signing

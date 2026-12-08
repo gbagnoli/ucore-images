@@ -163,9 +163,17 @@ jobs:
           maximize_build_space: true
 
   build-joey-pi5:
-    name: Build ucore-joey-pi5
+    name: Build ${{ matrix.image }}
     needs: build-skillet
     runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: joey
+            image: ucore-joey-pi5
+          - host: roberto
+            image: ucore-roberto
     permissions:
       contents: read
       packages: write
@@ -194,22 +202,24 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: source/ublue/skillet -> target
-      - name: Build and verify Joey image bundle
+      - name: Build and verify ARM64 image bundle
+        env:
+          SKILLET_HOST: ${{ matrix.host }}
         working-directory: source/ublue/skillet
         run: |
           set -euo pipefail
           test -z "$(git status --porcelain)"
           test "$(git rev-parse HEAD)" = "$SKILLET_REVISION"
-          cargo build --locked --release --target aarch64-unknown-linux-musl -p skillet -p skillet-joey
+          cargo build --locked --release --target aarch64-unknown-linux-musl -p skillet -p "skillet-$SKILLET_HOST"
           binary_dir=target/aarch64-unknown-linux-musl/release
           test "$("$binary_dir/skillet" --version)" = "skillet $SKILLET_VERSION+git.${SKILLET_REVISION:0:12}"
-          "$binary_dir/skillet" image joey --source-revision "$SKILLET_REVISION" \
-            --generic-binary "$binary_dir/skillet" --host-binary "$binary_dir/skillet-joey" \
-            --output "$GITHUB_WORKSPACE/files/skillet-joey"
+          "$binary_dir/skillet" image "$SKILLET_HOST" --source-revision "$SKILLET_REVISION" \
+            --generic-binary "$binary_dir/skillet" --host-binary "$binary_dir/skillet-$SKILLET_HOST" \
+            --output "$GITHUB_WORKSPACE/files/skillet-$SKILLET_HOST"
       - name: Build Custom Image
         uses: blue-build/github-action@v1.14
         with:
-          recipe: ucore-joey-pi5.yml
+          recipe: ${{ matrix.image }}.yml
           skip_checkout: true
           cosign_private_key: ${{ secrets.SIGNING_SECRET }}
           registry_token: ${{ github.token }}
