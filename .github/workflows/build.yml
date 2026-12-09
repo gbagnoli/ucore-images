@@ -49,8 +49,6 @@ jobs:
     outputs:
       revision: ${{ steps.source.outputs.revision }}
       version: ${{ steps.source.outputs.version }}
-    env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/source/ublue/skillet/target
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,12 +57,26 @@ jobs:
           path: source
           fetch-depth: 0 # Include commit ancestry for Skillet promotion retirement.
           persist-credentials: false
+      - name: Locate Skillet workspace
+        id: layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f source/skillet/Cargo.toml ]]; then
+            path=skillet
+          elif [[ -f source/ublue/skillet/Cargo.toml ]]; then
+            path=ublue/skillet
+          else
+            echo "Checked-out devmachine revision has no Skillet workspace" >&2
+            exit 1
+          fi
+          echo "skillet_path=$path" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-unknown-linux-musl
       - name: Record the checked-out Skillet source
         id: source
-        working-directory: source/ublue/skillet
+        working-directory: source/${{ steps.layout.outputs.skillet_path }}
         run: |
           set -euo pipefail
           revision=$(git rev-parse HEAD)
@@ -75,11 +87,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install --yes musl-tools
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: source/ublue/skillet -> target
+          workspaces: source/${{ steps.layout.outputs.skillet_path }} -> target
       - name: Build matching binaries
-        working-directory: source/ublue/skillet
+        working-directory: source/${{ steps.layout.outputs.skillet_path }}
         env:
           SKILLET_REVISION: ${{ steps.source.outputs.revision }}
+          CARGO_TARGET_DIR: ${{ github.workspace }}/source/${{ steps.layout.outputs.skillet_path }}/target
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SKILLET_REVISION"
@@ -87,10 +100,11 @@ jobs:
           cargo build --locked --release --target x86_64-unknown-linux-musl \
             -p skillet -p skillet-clamps -p skillet-joey -p skillet-donbot
       - name: Render and archive public bundles
-        working-directory: source/ublue/skillet
+        working-directory: source/${{ steps.layout.outputs.skillet_path }}
         env:
           SKILLET_REVISION: ${{ steps.source.outputs.revision }}
           SKILLET_VERSION: ${{ steps.source.outputs.version }}
+          CARGO_TARGET_DIR: ${{ github.workspace }}/source/${{ steps.layout.outputs.skillet_path }}/target
         run: |
           set -euo pipefail
           test -z "$(git status --porcelain)"
@@ -194,6 +208,20 @@ jobs:
           path: source
           fetch-depth: 0 # Include commit ancestry for Skillet promotion retirement.
           persist-credentials: false
+      - name: Locate Skillet workspace
+        id: layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f source/skillet/Cargo.toml ]]; then
+            path=skillet
+          elif [[ -f source/ublue/skillet/Cargo.toml ]]; then
+            path=ublue/skillet
+          else
+            echo "Checked-out devmachine revision has no Skillet workspace" >&2
+            exit 1
+          fi
+          echo "skillet_path=$path" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-unknown-linux-musl
@@ -201,11 +229,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install --yes musl-tools
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: source/ublue/skillet -> target
+          workspaces: source/${{ steps.layout.outputs.skillet_path }} -> target
       - name: Build and verify ARM64 image bundle
         env:
           SKILLET_HOST: ${{ matrix.host }}
-        working-directory: source/ublue/skillet
+        working-directory: source/${{ steps.layout.outputs.skillet_path }}
         run: |
           set -euo pipefail
           test -z "$(git status --porcelain)"

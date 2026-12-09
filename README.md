@@ -96,8 +96,8 @@ virsh -c qemu:///session list --all
 
 Skillet's source-based smoke workflow also needs the workstation Rust/musl
 toolchain, a devmachine checkout, and the normal smoke inputs. Follow the
-[Skillet build guide](https://github.com/gbagnoli/devmachine/tree/master/ublue/skillet#build)
-and the [smoke VM runbook](https://github.com/gbagnoli/devmachine/blob/master/ublue/skillet/crates/vm/README.md).
+[Skillet build guide](https://github.com/gbagnoli/devmachine/tree/master/skillet#build)
+and the [smoke VM runbook](https://github.com/gbagnoli/devmachine/blob/master/skillet/crates/vm/README.md).
 
 ### What does NOT live here
 
@@ -125,12 +125,12 @@ btrbk config/ownership marker under `/usr/share/skillet/btrbk`, and vendor
 `/var/usrlocal/bin` delivery and boot-unit references retain operational ownership.
 The btrbk module explicitly retires verified legacy overrides and repoints timer
 enablement; retain the migration-capable mutable caller for rollback reconciliation.
-See the [migration guide](https://github.com/gbagnoli/devmachine/blob/master/ublue/skillet/crates/btrbk/README.md).
+See the [migration guide](https://github.com/gbagnoli/devmachine/blob/master/skillet/crates/btrbk/README.md).
 Private inputs remain runtime-owned.
 
 For local host image builds, first generate the matching `files/skillet-<host>`
 tree from your chosen devmachine commit using the
-[image bundle guide](https://github.com/gbagnoli/devmachine/blob/master/ublue/skillet/crates/workstation/docs/image-bundles.md),
+[image bundle guide](https://github.com/gbagnoli/devmachine/blob/master/skillet/crates/workstation/docs/image-bundles.md),
 then run `bluebuild build recipes/ucore-<host>.yml`. Common image builds need no
 Skillet bundle. Missing host bundles intentionally fail rather than silently
 building an image without its declared artifacts.
